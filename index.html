@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motherdough staff details</title>
+<meta name="claude:search" content="A short mobile form for staff to give their details for tax registration. Staff fill in name, ID or passport, date of birth, address and tax number, then tap a button that opens WhatsApp with the answers ready to send.">
+<style>
+/* VOICE: plain, kind, short sentences (English is a third language for many staff)
+   IDEA: a paper staff card filled in on the phone
+   PICTURE: the form itself, one calm column
+   COLOUR: cream ground, dark brown ink, sage button with black text, terracotta title
+   LAYOUT: title, one column of large fields, one big send button */
+:root{--bg:#F3F8F7;--card:#ffffff;--ink:#2F2826;--sage:#75AA9C;--terra:#AE8344;--line:#DCEDEA;--warn:#FCE8B2;--muted:#5b5250}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Calibri,Carlito,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{color:var(--terra);font-size:32px;line-height:1.1;margin:8px 0 8px}
+.brand{font-weight:700;letter-spacing:.02em;color:var(--ink);font-size:15px}
+.intro{margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-bottom:16px}
+h2{color:#4d7f72;font-size:19px;margin:0 0 12px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{display:block;font-weight:400;color:var(--muted);font-size:14px}
+input,select,textarea{width:100%;font:inherit;font-size:17px;padding:12px;border:1.5px solid #b9cfc9;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--sage);outline-offset:1px;border-color:var(--sage)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+.check{display:flex;gap:10px;align-items:center;font-weight:400;margin-top:10px}
+.check input{width:24px;height:24px;min-height:0}
+.err{color:#8a2b0f;font-size:15px;margin-top:4px;display:none}
+.bad .err{display:block}
+.bad input,.bad select,.bad textarea{border-color:#c2410c}
+button{width:100%;font:inherit;font-weight:700;font-size:19px;min-height:56px;border:0;border-radius:12px;background:var(--sage);color:#000;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.note{background:var(--warn);color:#000;border-radius:12px;padding:14px 16px;margin:16px 0}
+#done{display:none}
+#done a{display:block;text-align:center;font-weight:700;font-size:19px;padding:16px;border-radius:12px;background:var(--sage);color:#000;text-decoration:none;margin:12px 0}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">MOTHERDOUGH</div>
+  <h1>Your details for tax</h1>
+  <p class="intro">Motherdough must register all staff with SARS (the tax office). Please fill in this form. It takes about 3 minutes. At the end, tap the green button to send it on WhatsApp.</p>
+
+  <form id="f" novalidate>
+    <div class="card">
+      <h2>1. About you</h2>
+      <div class="fld"><label for="first">First name(s)</label><input id="first" autocomplete="given-name" required><div class="err">Please write your first name.</div></div>
+      <div class="fld"><label for="last">Surname</label><input id="last" autocomplete="family-name" required><div class="err">Please write your surname.</div></div>
+      <div class="fld"><label for="dob">Date of birth</label><input id="dob" type="date" required><div class="err">Please choose your date of birth.</div></div>
+      <div class="fld"><label for="country">Country of birth</label>
+        <select id="country" required>
+          <option value="">Choose…</option>
+          <option>South Africa</option><option>Zimbabwe</option><option>Malawi</option><option>Mozambique</option><option>Lesotho</option><option>Eswatini</option><option>Botswana</option><option>Namibia</option><option>Zambia</option><option>DR Congo</option><option>Other</option>
+        </select><div class="err">Please choose your country.</div></div>
+      <div class="fld" id="otherWrap" style="display:none"><label for="countryOther">Which country?</label><input id="countryOther"><div class="err">Please write your country.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Your ID</h2>
+      <div class="fld"><label for="idtype">Which document do you have?</label>
+        <select id="idtype" required>
+          <option value="">Choose…</option>
+          <option>South African ID</option>
+          <option>Passport</option>
+          <option>Asylum or refugee permit</option>
+          <option>Work permit</option>
+        </select><div class="err">Please choose your document.</div></div>
+      <div class="fld"><label for="idno">Document number<span class="hint">Copy it exactly from your ID, passport or permit.</span></label><input id="idno" autocomplete="off" required><div class="err">Please write the number.</div></div>
+      <div class="fld" id="issueWrap" style="display:none"><label for="issue">Country that gave you the passport or permit</label><input id="issue"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Tax number</h2>
+      <div class="fld"><label for="tax">Income tax number<span class="hint">10 numbers. It usually starts with 0, 1, 2, 3 or 9.</span></label><input id="tax" inputmode="numeric" autocomplete="off"><div class="err">Please write your tax number, or tick the box below.</div></div>
+      <label class="check"><input type="checkbox" id="notax"> I do not have a tax number</label>
+      <p class="small" id="notaxMsg" style="display:none">That is OK. Motherdough will register you with SARS.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. Your work</h2>
+      <div class="fld"><label for="job">Job title<span class="hint">For example: baker, barista, shop assistant, runner</span></label><input id="job" required><div class="err">Please write your job.</div></div>
+      <div class="fld"><label for="site">Where do you work?</label>
+        <select id="site" required>
+          <option value="">Choose…</option>
+          <option>Franschhoek (FHK)</option><option>Stellenbosch (STB)</option><option>Jonkershoek (JHK)</option><option>Bakery</option><option>More than one place</option>
+        </select><div class="err">Please choose where you work.</div></div>
+      <div class="fld"><label for="start">Date you started at Motherdough<span class="hint">If you are not sure, choose the closest date.</span></label><input id="start" type="date" required><div class="err">Please choose your start date.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>5. Address and phone</h2>
+      <div class="fld"><label for="addr">Home address<span class="hint">House number, street, area, town</span></label><textarea id="addr" autocomplete="street-address" required></textarea><div class="err">Please write your home address.</div></div>
+      <div class="fld"><label for="cell">Cell number</label><input id="cell" type="tel" inputmode="tel" autocomplete="tel" required><div class="err">Please write your cell number.</div></div>
+      <div class="fld"><label for="email">Email address<span class="hint">If you have one</span></label><input id="email" type="email" autocomplete="email"></div>
+    </div>
+
+    <div class="note"><b>Important:</b> after you send this, please also send a clear photo of your ID, passport or permit in the same WhatsApp chat.</div>
+
+    <button type="submit">Next: send on WhatsApp</button>
+    <p class="small" style="text-align:center;margin-top:10px">Your answers go only to Motherdough on WhatsApp. This page does not keep them.</p>
+  </form>
+
+  <div id="done">
+    <h2 style="font-size:22px">Thank you, nearly done</h2>
+    <p>Tap this button. WhatsApp will open with your answers already written.</p>
+    <a id="waLink" href="#" target="_blank" rel="noopener">Open WhatsApp and send</a>
+    <p>In WhatsApp, choose <b>Lance</b> and tap send. Then send a photo of your ID, passport or permit.</p>
+    <p class="small"><a href="#" id="edit" style="color:var(--ink)">Change my answers</a></p>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=$('f');
+// Set to Lance's number (international format, digits only, e.g. 27821234567) to send straight to him.
+const TO='';
+$('country').addEventListener('change',()=>{$('otherWrap').style.display=$('country').value==='Other'?'block':'none'});
+$('idtype').addEventListener('change',()=>{const v=$('idtype').value;$('issueWrap').style.display=(v&&v!=='South African ID')?'block':'none'});
+$('notax').addEventListener('change',()=>{const n=$('notax').checked;$('tax').disabled=n;if(n)$('tax').value='';$('notaxMsg').style.display=n?'block':'none'});
+const fmt=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
+function check(){
+  let ok=true,first=null;
+  document.querySelectorAll('.fld').forEach(w=>w.classList.remove('bad'));
+  const need=['first','last','dob','country','idtype','idno','job','site','start','addr','cell'];
+  if($('country').value==='Other')need.push('countryOther');
+  need.forEach(id=>{const el=$(id);if(!el.value.trim()){ok=false;el.closest('.fld').classList.add('bad');first=first||el}});
+  const t=$('tax').value.replace(/\D/g,'');
+  if(!$('notax').checked&&t.length!==10){ok=false;$('tax').closest('.fld').classList.add('bad');first=first||$('tax')}
+  if(first)first.focus();
+  return ok;
+}
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!check())return;
+  const country=$('country').value==='Other'?$('countryOther').value.trim():$('country').value;
+  const lines=[
+    '*MOTHERDOUGH STAFF DETAILS*',
+    'Name: '+$('first').value.trim(),
+    'Surname: '+$('last').value.trim(),
+    'Date of birth: '+fmt($('dob').value),
+    'Country of birth: '+country,
+    'Document: '+$('idtype').value,
+    'ID/Passport number: '+$('idno').value.trim(),
+  ];
+  if($('issue').value.trim())lines.push('Issued by: '+$('issue').value.trim());
+  lines.push(
+    'Income tax number: '+($('notax').checked?'NONE - please register me':$('tax').value.replace(/\D/g,'')),
+    'Job title: '+$('job').value.trim(),
+    'Workplace: '+$('site').value,
+    'Start date: '+fmt($('start').value),
+    'Physical address: '+$('addr').value.trim().replace(/\s*\n\s*/g,', '),
+    'Cell: '+$('cell').value.trim()
+  );
+  if($('email').value.trim())lines.push('Email: '+$('email').value.trim());
+  lines.push('','I will send a photo of my ID/passport next.');
+  const url='https://wa.me/'+TO+'?text='+encodeURIComponent(lines.join('\n'));
+  $('waLink').href=url;
+  f.style.display='none';$('done').style.display='block';window.scrollTo(0,0);
+});
+$('edit').addEventListener('click',e=>{e.preventDefault();$('done').style.display='none';f.style.display='block'});
+}
+</script>
+</body>
